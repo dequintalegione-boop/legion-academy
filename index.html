@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141514">
+  <meta name="description" content="Курсы Legion Academy на Stepik. Программирование, финансы, инструменты, управление и саморазвитие — с примерами и практикой.">
+  <title>Legion Academy — каталог курсов на Stepik</title>
+  <link rel="icon" href="./assets/quinta-legione.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<a class="skip" href="#catalog">Перейти к каталогу</a>
+<header class="wrap head">
+  <a class="brand" href="#about" aria-label="Legion Academy, к началу"><img src="./assets/quinta-legione.png" width="46" height="46" alt=""><span>LEGION<span class="brand-sub">ACADEMY</span></span></a>
+  <nav aria-label="Основная навигация"><a href="#about">Об академии</a><a href="#catalog">Каталог курсов</a></nav>
+  <span class="platform"><i></i> Обучение на Stepik</span>
+</header>
+<main class="wrap">
+  <section class="hero" id="about" aria-labelledby="hero-title">
+    <div class="intro">
+      <p class="eyebrow"><span class="dash"></span> Кто мы</p>
+      <h1 id="hero-title">Legion<br>Academy<span>.</span></h1>
+      <p id="about-copy" class="lead">Мы — команда специалистов разных направлений. Создаём подробные курсы с нуля: разбираем идеи на примерах и закрепляем их на практике.</p>
+      <a href="#catalog" class="primary">Выбрать курс <span aria-hidden="true">↓</span></a>
+    </div>
+    <div class="study" aria-hidden="true"><span class="cross first">+</span><img src="./assets/column.svg" width="370" height="370" alt=""><span class="cross last">+</span></div>
+    <aside id="popular" class="rank" aria-labelledby="rank-title" hidden>
+      <div class="rank-head"><p class="eyebrow"><span class="rank-icon" aria-hidden="true"><i></i><i></i><i></i></span> На Stepik</p><h2 id="rank-title">Топ по участникам</h2></div>
+      <ol id="ranking"></ol><p id="snapshot" class="stamp"></p>
+    </aside>
+  </section>
+  <aside class="offer" id="offer" aria-label="Скидка на платные курсы" hidden>
+    <div class="percent-icon" aria-hidden="true">%</div>
+    <div class="offer-copy"><h2 id="offer-title"></h2><p id="offer-date"></p></div>
+    <button id="copy" type="button"><span class="promo-code"></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>
+    <span class="sr" id="copy-status" role="status"></span>
+  </aside>
+  <section id="catalog" aria-labelledby="catalog-title">
+    <div class="catalog-heading"><h2 id="catalog-title">Каталог курсов<span class="title-dot">.</span></h2><label class="price"><span class="sr">Стоимость курса</span><select id="price"><option value="Все">Любая стоимость</option><option value="Бесплатный">Бесплатные</option><option value="Платный">Платные</option></select></label></div>
+    <div id="filters" role="group" aria-label="Направление курса"></div>
+    <p id="count" class="sr" role="status"></p>
+    <div id="grid"></div>
+    <noscript>Чтобы увидеть карточки и фильтры, включите JavaScript или <a href="./data/courses.csv">скачайте каталог CSV</a>.</noscript>
+  </section>
+  <details id="diagnostics" hidden><summary>Диагностика источников</summary><ul></ul></details>
+</main>
+<footer class="wrap"><a class="brand" href="#about"><img src="./assets/quinta-legione.png" width="32" height="32" alt="">Legion Academy</a><span>Обучение и покупка курсов — на Stepik</span><nav id="social" aria-label="Социальные сети" hidden></nav><a class="up" href="#about">Наверх ↑</a></footer>
+</body>
+</html>
