@@ -3,7 +3,7 @@ import {loadSheet} from './sources.js';
 
 
 // Add the Legion Academy site code from GoatCounter Settings → Sites.
-const goatCounterSite = '';
+const goatCounterSite = 'legion-academy';
 
 function startAnalytics() {
   if (!goatCounterSite ||
