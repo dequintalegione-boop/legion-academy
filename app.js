@@ -1,6 +1,37 @@
 import {sheets} from './config.js';
 import {loadSheet} from './sources.js';
 
+
+// Add the Legion Academy site code from GoatCounter Settings → Sites.
+const goatCounterSite = '';
+
+function startAnalytics() {
+  if (!goatCounterSite ||
+      location.origin !== 'https://dequintalegione-boop.github.io' ||
+      !['/legion-academy/', '/legion-academy/index.html'].includes(location.pathname) ||
+      new URLSearchParams(location.search).has('debug')) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://gc.zgo.at/count.js';
+  script.dataset.goatcounter = 'https://' + goatCounterSite + '.goatcounter.com/count';
+  script.dataset.goatcounterSettings = JSON.stringify({path:'/legion-academy/', no_events:true});
+  document.head.append(script);
+
+  function trackCourseLink(event) {
+    if (event.defaultPrevented || (event.type === 'auxclick' && event.button !== 1)) return;
+    const link = event.target instanceof Element && event.target.closest('a[data-course-id]');
+    if (!link || !/^\d+$/.test(link.dataset.courseId)) return;
+    window.goatcounter?.count?.({
+      path:'stepik-course-' + link.dataset.courseId,
+      title:link.dataset.courseTitle,
+      event:true
+    });
+  }
+  document.addEventListener('click', trackCourseLink);
+  document.addEventListener('auxclick', trackCourseLink);
+}
+startAnalytics();
+
 const $ = id => document.getElementById(id);
 const art = new Map(Object.entries({
   'Программирование':'code', 'Финансы':'finance', 'Инструменты':'tools',
@@ -29,6 +60,8 @@ function renderRanking(stamp) {
   top.forEach((course,i) => {
     const row = el('a','rank-row');
     row.href = course.link;
+    row.dataset.courseId = course.id;
+    row.dataset.courseTitle = course.title;
     const total = el('span','rank-total',course.count.toLocaleString('ru'));
     total.append(el('span','sr',' участников'));
     row.append(el('span','rank-num',String(i+1).padStart(2,'0')), el('span','rank-name',course.title), total);
@@ -99,6 +132,8 @@ function card(course) {
   meta.append(el('span','course-category',course.category),el('span','chip' + (course.price === 'Платный' ? ' paid' : ''),course.price));
   const link = el('a','course-link','Открыть на Stepik');
   link.href = course.link;
+  link.dataset.courseId = course.id;
+  link.dataset.courseTitle = course.title;
   link.setAttribute('aria-label','Открыть на Stepik: ' + course.title);
   const arrow = el('span','external-arrow');
   arrow.setAttribute('aria-hidden','true');
