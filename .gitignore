@@ -1,0 +1,10 @@
+.env*
+*.log
+*.tmp
+*.local
+*.har
+__pycache__/
+*.pyc
+*.json
+!data/participants.json
+!data/details.json

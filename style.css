@@ -960,3 +960,105 @@ footer nav {
     height:37px;
   }
 }
+
+.card { position:relative; }
+.card-actions {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:auto;
+  border-top:1px solid var(--line);
+  padding-top:12px;
+}
+.learn-more, #close-course {
+  background:none;
+  border:0;
+  padding:0;
+  color:var(--red);
+  font-weight:700;
+}
+.learn-more { font-size:14px; min-height:40px; }
+.learn-more::after {
+  content:"";
+  position:absolute;
+  inset:0;
+}
+.card:has(.learn-more:focus-visible) { outline:2px solid var(--red); }
+.card-actions .course-link {
+  position:relative;
+  padding:10px 0;
+  gap:10px;
+  margin:0;
+  border:0;
+}
+.audience {
+  font:13px/1.5 var(--mono);
+  color:#f98b77;
+  margin-bottom:14px;
+}
+body:has(dialog[open]) { overflow:hidden; }
+#course-dialog {
+  padding:0;
+  width:min(820px,94vw);
+  max-width:94vw;
+  max-height:94dvh;
+  border:1px solid #50463e;
+  border-radius:12px;
+  background:var(--panel);
+  color:var(--ink);
+}
+#course-dialog[open] { animation:enter .22s both; }
+#course-dialog::backdrop { background:#060605cb; backdrop-filter:blur(5px); }
+.modal-shell {
+  display:flex;
+  flex-direction:column;
+  max-height:90dvh;
+  border-top:4px solid var(--red);
+}
+#close-course {
+  position:absolute;
+  top:10px;
+  right:10px;
+  height:44px;
+  width:44px;
+  font-size:30px;
+  background:var(--panel);
+  border-radius:50%;
+  color:var(--ink);
+}
+#course-panel {
+  padding:clamp(22px,4vw,38px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+#course-panel .course-meta { justify-content:start; margin-right:32px; flex-wrap:wrap; }
+#course-panel h2 {
+  font-size:clamp(24px,4vw,38px);
+  line-height:1.1;
+  letter-spacing:-.04em;
+  margin:15px 22px 14px 0;
+}
+.overview { line-height:1.55; color:#d7d4cd; }
+.program { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+.program section { border-top:1px solid var(--line); padding-top:20px; }
+.program h3 { font-size:20px; margin:0; }
+.program :is(ul,ol) { padding-left:20px; margin-bottom:0; }
+.program li { margin-top:10px; color:#cfcdc6; font-size:15px; line-height:1.45; }
+.program li::marker { color:var(--red); }
+#course-action { border-top:1px solid var(--line); padding:14px 24px; }
+#course-action a {
+  background:var(--red);
+  color:#161514;
+  padding:15px 20px;
+  border-radius:5px;
+  font-size:16px;
+}
+#course-action span { color:inherit; }
+@media(max-width:640px) {
+  .program { grid-template-columns:1fr; }
+  #course-action { padding:12px; }
+  #course-panel .course-meta { flex-wrap:wrap; }
+}

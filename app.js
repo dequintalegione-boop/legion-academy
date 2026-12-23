@@ -1,3 +1,4 @@
+import {participants} from './participants.js';
 import {sheets} from './config.js';
 import {loadSheet} from './sources.js';
 
@@ -122,6 +123,43 @@ $('copy').addEventListener('click', async () => {
   }
 });
 
+const dialog = $('course-dialog');
+const plural = new Intl.PluralRules('ru');
+function audience(course) {
+  const noun = {one:'участник', few:'участника', many:'участников'}[plural.select(course.count)];
+  return course.count.toLocaleString('ru') + ' ' + noun;
+}
+
+function showCourse(course, link) {
+  const info = details[course.id];
+  const panel = $('course-panel');
+  const title = el('h2','',course.title);
+  title.id = 'course-name';
+  const meta = el('div','course-meta');
+  meta.append(el('span','course-category',course.category),el('span','chip',course.price));
+  panel.replaceChildren(meta, title, el('p','audience',audience(course) + ' · ' + $('snapshot').textContent),
+    el('p','overview',course.description));
+  if (info) {
+    const columns = el('div','program');
+    for (const [heading,tag,items] of [['Чему вы научитесь','ul',info.skills],['Разделы курса','ol',info.topics]]) {
+      const section = el('section');
+      const list = el(tag);
+      for (const item of items) list.append(el('li','',item));
+      section.append(el('h3','',heading),list);
+      columns.append(section);
+    }
+    panel.append(columns);
+  }
+  $('course-action').replaceChildren(link.cloneNode(true));
+  dialog.showModal();
+  panel.scrollTop = 0;
+}
+
+$('close-course').onclick = () => dialog.close();
+dialog.addEventListener('click',event => {
+  if (event.target === dialog) dialog.close();
+});
+
 function card(course) {
   const article = el('article','card');
   const cover = el('div','cover'), img = el('img');
@@ -138,7 +176,18 @@ function card(course) {
   const arrow = el('span','external-arrow');
   arrow.setAttribute('aria-hidden','true');
   link.append(arrow);
-  body.append(meta,el('h3','',course.title),el('p','desc',course.description),link);
+  const open = el('button','learn-more','Подробнее');
+  open.type = 'button';
+  open.setAttribute('aria-haspopup','dialog');
+  open.setAttribute('aria-label','Подробнее о курсе «' + course.title + '»');
+  open.onclick = () => {
+    open.focus({preventScroll:true});
+    showCourse(course, link);
+  };
+  const actions = el('div','card-actions');
+  actions.append(open, link);
+  body.append(meta,el('h3','',course.title),el('p','audience',audience(course)),
+    el('p','desc',course.description),actions);
   article.append(cover,body);
   return article;
 }
@@ -187,7 +236,9 @@ function renderFilters() {
   $('price').addEventListener('change',() => renderGrid());
 }
 
-const [catalog, config] = await Promise.allSettled([loadSheet('courses',sheets.courses), loadSheet('settings',sheets.settings)]);
+const [catalog, config, program] = await Promise.allSettled([loadSheet('courses',sheets.courses), loadSheet('settings',sheets.settings),
+  fetch('./data/details.json').then(r => r.json())]);
+const details = program.value || {};
 const diagnostics = $('diagnostics');
 diagnostics.hidden = !new URLSearchParams(location.search).has('debug');
 for (const [name,result] of [['Курсы',catalog],['Настройки',config]]) {
@@ -197,7 +248,9 @@ for (const [name,result] of [['Курсы',catalog],['Настройки',config
 if (catalog.status === 'fulfilled') courses = catalog.value.data;
 const settings = config.status === 'fulfilled' ? config.value.data : {};
 if (settings.about) $('about-copy').textContent = settings.about;
-renderRanking(catalog.value?.remote === config.value?.remote ? settings.snapshot : '');
+const csvDate = catalog.value?.remote === config.value?.remote ? settings.snapshot || '' : '';
+const stamp = await participants(courses, csvDate);
+renderRanking(stamp);
 renderSocial(settings);
 renderPromo(settings);
 document.addEventListener('visibilitychange',() => { if (!document.hidden) renderPromo(settings); });

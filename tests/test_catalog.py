@@ -15,10 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COURSES = (ROOT / "data/courses.csv").read_text()
 SETTINGS = (ROOT / "data/settings.csv").read_text()
 PUBLISHED = "https://docs.google.com/spreadsheets/d/e/test/pubhtml?gid="
-EXPECTED = {str(i): n for i, n in [
-    (230872,868),(246786,620),(250800,178),(237229,135),(250819,48),(300261,38),
-    (310671,34),(249559,33),(310775,26),(250237,20),(310511,19),(310823,16),
-    (249546,14),(249507,13),(310824,11),(250121,8)]}
+EXPECTED = json.loads((ROOT / 'data/participants.json').read_text())['counts']
 
 
 def write_csv(rows):
@@ -92,12 +89,12 @@ class Catalog(unittest.TestCase):
 
     def test_local_data_links_and_ranking(self):
         rows = list(csv.DictReader(io.StringIO(COURSES)))
-        self.assertEqual({r["id"]:int(r["участники"]) for r in rows},EXPECTED)
+        self.assertEqual({r["id"] for r in rows},set(EXPECTED))
         self.open()
-        expect(self.page.locator(".card")).to_have_count(16)
+        expect(self.page.locator(".card")).to_have_count(17)
         self.assertEqual(self.page.locator(".course-link").evaluate_all("(a)=>a.map(l=>l.href)"), [r["ссылка"] for r in rows])
-        self.assertEqual(self.page.locator(".rank-total").all_text_contents(), ["868 участников","620 участников","178 участников"])
-        expect(self.page.locator("#snapshot")).to_contain_text("10 декабря 2026")
+        self.assertEqual(self.page.locator(".rank-total").all_text_contents(), ["873 участников","622 участников","180 участников"])
+        expect(self.page.locator("#snapshot")).to_contain_text("23 декабря 2026")
         expect(self.page.locator("#social")).to_be_hidden()
         expect(self.page.locator("#diagnostics")).to_contain_text("Ссылка не задана")
         expect(self.page.get_by_text("LEGION_ACADEMY",exact=True)).to_be_visible()
@@ -123,8 +120,8 @@ class Catalog(unittest.TestCase):
         expect(chip).to_have_attribute("aria-pressed","true")
         expect(self.page.locator(".empty")).to_be_visible()
         self.page.locator("#price").select_option("Бесплатный")
-        expect(self.page.locator(".card")).to_have_count(5)
-        expect(self.page.locator(".rank-total").first).to_contain_text("868")
+        expect(self.page.locator(".card")).to_have_count(6)
+        expect(self.page.locator(".rank-total").first).to_contain_text("873")
         self.assertEqual(self.page.evaluate("getComputedStyle(document.querySelector('h1')).animationName"),"none")
 
     def test_remote_csv_bom_quotes_safe_text_numeric_top(self):
@@ -162,7 +159,7 @@ class Catalog(unittest.TestCase):
                 self.page.unroute_all()
                 self.mock_sheets(data,mime=mime)
                 self.open()
-                expect(self.page.locator(".card")).to_have_count(16)
+                expect(self.page.locator(".card")).to_have_count(17)
                 expect(self.page.locator("#diagnostics")).to_contain_text("Курсы — Локальный CSV")
                 expect(self.page.locator("#diagnostics")).to_contain_text("Настройки — Google CSV")
 
@@ -178,7 +175,7 @@ class Catalog(unittest.TestCase):
         self.page.unroute_all()
         self.page.route("**/config.js",lambda r:r.fulfill(content_type="text/javascript",body="export const sheets={courses:'https://evil.test/pub?gid=12',settings:''};"))
         self.open()
-        expect(self.page.locator(".card")).to_have_count(16)
+        expect(self.page.locator(".card")).to_have_count(17)
         expect(self.page.locator("#diagnostics")).to_contain_text("Нужна ссылка")
 
     def test_invalid_settings_fall_back_and_coupon_copies(self):
@@ -191,6 +188,43 @@ class Catalog(unittest.TestCase):
         expect(self.page.locator("#copy-status")).to_have_text("Промокод скопирован")
         self.assertEqual(self.page.evaluate("navigator.clipboard.readText()"), "LEGION_ACADEMY")
 
+    def test_details_and_count_snapshot(self):
+        self.page.clock.set_system_time("2026-12-24T16:00:00Z")
+        data = {"updated":"2026-12-24T13:15:00+00:00","counts":dict(EXPECTED)}
+        data["counts"].update({"310823":0, "310825":1001})
+        self.page.route("**/participants.json", lambda r:r.fulfill(json=data))
+        self.page.emulate_media(reduced_motion="reduce")
+        self.open()
+        expect(self.page.locator("#snapshot")).to_contain_text("24 декабря")
+        expect(self.page.locator(".rank-row").first).to_have_attribute("href","https://stepik.org/course/310825/promo")
+        expect(self.page.locator(".card .audience").first).to_have_text("0 участников")
+        for w in (320,390,768,1440):
+            self.page.set_viewport_size({"width":w,"height":800})
+            for i in range(17):
+                card = self.page.locator(".card").nth(i)
+                button = card.locator("button")
+                if w == 390:
+                    card.locator(".cover").click(force=True)
+                else:
+                    button.focus()
+                    self.page.keyboard.press("Enter")
+                dialog = self.page.locator("dialog")
+                expect(dialog).to_be_visible()
+                expect(dialog.locator("ul li")).to_have_count(3)
+                self.assertGreaterEqual(dialog.locator("ol li").count(),3)
+                expect(dialog.locator("a")).to_have_attribute("href",card.locator("a").get_attribute("href"))
+                expect(dialog.locator(".audience")).to_contain_text(card.locator(".audience").inner_text())
+                self.assertTrue(dialog.evaluate("(d)=>[d,d.querySelector('#course-panel'),document.documentElement].every(n=>n.scrollWidth<=n.clientWidth)"))
+                self.page.keyboard.press("Escape")
+                expect(button).to_be_focused()
+
+    def test_bad_snapshot(self):
+        self.page.clock.set_system_time("2026-12-24T16:00:00Z")
+        self.page.route("**/participants.json",lambda r:r.fulfill(json={"updated":"2026-12-24T13:00:00+00:00","counts":{**EXPECTED,"310823":-1}}))
+        self.open()
+        expect(self.page.locator("#snapshot")).to_contain_text("23 декабря")
+        expect(self.page.locator(".card .audience").first).to_have_text("24 участника")
+
     def test_coupon_expiry_while_open_and_on_reload(self):
         self.page.clock.set_system_time("2027-01-10T18:58:59Z")
         self.open()
@@ -198,7 +232,7 @@ class Catalog(unittest.TestCase):
         self.page.clock.fast_forward(1100)
         expect(self.page.locator("#offer")).to_be_hidden()
         self.page.reload()
-        expect(self.page.locator(".card")).to_have_count(16)
+        expect(self.page.locator(".card")).to_have_count(17)
         expect(self.page.locator("#offer")).to_be_hidden()
 
 
