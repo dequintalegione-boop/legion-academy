@@ -1,0 +1,27 @@
+name: Stepik participants
+on:
+  schedule:
+    - cron: '15 13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: stepik-participants
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/update_counts.py
+      - name: Publish complete snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          path=data/participants.json
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$path" \
+            -f branch=main -f message='Refresh Stepik participant counts' \
+            -f sha="$(git rev-parse "HEAD:$path")" -f content="$(base64 -w0 "$path")" --silent
