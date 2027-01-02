@@ -1,3 +1,4 @@
+import {latestSnapshot} from './snapshots.js';
 import {participants} from './participants.js';
 import {sheets} from './config.js';
 import {loadSheet} from './sources.js';
@@ -160,6 +161,101 @@ dialog.addEventListener('click',event => {
   if (event.target === dialog) dialog.close();
 });
 
+const teams = [
+  {
+    id:'942502890', name:'Legion Academy', initials:'LA', area:'Академия',
+    summary:'Основной профиль команды. Здесь собраны все направления Legion Academy.',
+    description:'Команда объединяет специалистов по программированию, финансам, управлению и саморазвитию. В каталоге академии можно сравнить программы и перейти к нужному курсу по прямой ссылке.',
+    topics:['Финансы и инвестиции', 'Управление', 'Саморазвитие', 'Цифровые инструменты']
+  },
+  {
+    id:'1057568569', name:'Legion Academy | Code', initials:'</>', area:'Программирование',
+    summary:'Курсы по программированию от первых строк кода до собственных приложений.',
+    description:'Команда Code разбирает программирование на практических проектах. В курсах по JavaScript вы соберёте каталог игр и доску заявок, а на Python разработаете серверную часть сервиса записи.',
+    topics:['JavaScript', 'Python и FastAPI', 'C++', 'Веб-приложения']
+  },
+  {
+    id:'1057568903', name:'VLegion_Tech', initials:'VT', area:'Техника',
+    summary:'Устройство компьютеров, комплектующие и технологии с точки зрения мастера по ремонту.',
+    description:'Техническое направление академии ведёт специалист по ремонту компьютеров и другой техники. Здесь разбирают, из чего состоит компьютер, за что отвечают его компоненты и как они работают вместе.',
+    topics:['Устройство компьютера', 'Комплектующие', 'Технологии']
+  }
+];
+
+function validTeachers({profiles}) {
+  return profiles && Object.keys(profiles).length === teams.length && teams.every(({id}) => {
+    const entry = profiles[id];
+    return typeof entry?.name === 'string' && entry.name.trim() && entry.name.length <= 100 &&
+      Number.isSafeInteger(entry.followers) && entry.followers >= 0;
+  });
+}
+
+function portrait(team) {
+  const frame = el('span','portrait',team.initials);
+  frame.setAttribute('aria-hidden','true');
+  const url = team.avatar;
+  if (typeof url === 'string' && url.startsWith('https://cdn.stepik.net/media/users/' + team.id + '/') &&
+      /^https:\/\/cdn\.stepik\.net\/media\/users\/\d+\/[\w-]+\/avatar\.(png|jpe?g|webp)$/.test(url)) {
+    const image = el('img');
+    image.alt = '';
+    image.referrerPolicy = 'no-referrer';
+    image.onerror = () => image.remove();
+    image.src = url;
+    frame.append(image);
+  }
+  return frame;
+}
+
+function followers(team) {
+  if (team.followers == null) return 'Число подписчиков недоступно';
+  const noun = {one:'подписчик', few:'подписчика', many:'подписчиков'}[plural.select(team.followers)];
+  return team.followers.toLocaleString('ru') + ' ' + noun;
+}
+
+function showTeacher(team) {
+  const title = el('h2','',team.name);
+  title.id = 'course-name';
+  const panel = $('course-panel');
+  const tags = el('ul','teacher-tags');
+  for (const topic of team.topics) tags.append(el('li','',topic));
+  panel.replaceChildren(portrait(team), title, el('p','audience',followers(team)),
+    el('p','overview',team.description), tags, el('p','teacher-date',$('teacher-date').textContent));
+  const link = el('a','course-link','Открыть профиль на Stepik');
+  link.href = 'https://stepik.org/users/' + team.id + '/profile';
+  link.append(el('span','external-arrow'));
+  $('course-action').replaceChildren(link);
+  dialog.showModal();
+  panel.scrollTop = 0;
+}
+
+async function renderTeachers() {
+  const data = await latestSnapshot('teachers.json', validTeachers);
+  const format = new Intl.DateTimeFormat('ru', {
+    dateStyle:'long', timeStyle:'short', timeZone:'Asia/Yekaterinburg'
+  });
+  $('teacher-date').textContent = data
+    ? 'Снимок Stepik · ' + format.format(new Date(data.updated)) + ' (UTC+5)'
+    : 'Статистика Stepik временно недоступна';
+  for (const team of teams) {
+    const entry = data?.profiles[team.id];
+    const profile = {...team, name:entry?.name ?? team.name, followers:entry?.followers, avatar:entry?.avatar};
+    const card = el('article','teacher');
+    const heading = el('div','teacher-heading');
+    heading.append(portrait(profile),el('span','course-category',team.area));
+    const open = el('button','teacher-open','О профиле');
+    open.setAttribute('aria-haspopup','dialog');
+    open.setAttribute('aria-label','О профиле ' + profile.name);
+    open.append(el('span','', '→'));
+    open.onclick = () => {
+      open.focus({preventScroll:true});
+      showTeacher(profile);
+    };
+    card.append(heading,el('h3','',profile.name),el('p','audience',followers(profile)),
+      el('p','desc',team.summary),open);
+    $('teachers-grid').append(card);
+  }
+}
+
 function card(course) {
   const article = el('article','card');
   const cover = el('div','cover'), img = el('img');
@@ -236,6 +332,7 @@ function renderFilters() {
   $('price').addEventListener('change',() => renderGrid());
 }
 
+const teachersReady = renderTeachers();
 const [catalog, config, program] = await Promise.allSettled([loadSheet('courses',sheets.courses), loadSheet('settings',sheets.settings),
   fetch('./data/details.json').then(r => r.json())]);
 const details = program.value || {};
@@ -257,3 +354,5 @@ document.addEventListener('visibilitychange',() => { if (!document.hidden) rende
 renderFilters();
 renderGrid(false);
 if (catalog.status === 'rejected') $('grid').replaceChildren(el('p','empty','Не удалось загрузить каталог. Обновите страницу.'));
+await teachersReady;
+if (location.hash === '#teachers') $('teachers').scrollIntoView({behavior:'instant'});

@@ -9,19 +9,28 @@ concurrency: stepik-participants
 jobs:
   update:
     if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - script: update_counts
+            snapshot: participants
+          - script: update_teachers
+            snapshot: teachers
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 scripts/update_counts.py
+      - run: python3 scripts/${{ matrix.script }}.py
       - name: Publish complete snapshot
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          path=data/participants.json
+          path=data/${{ matrix.snapshot }}.json
           gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/$path" \
-            -f branch=main -f message='Refresh Stepik participant counts' \
+            -f branch=main -f message='Refresh Stepik ${{ matrix.snapshot }}' \
             -f sha="$(git rev-parse "HEAD:$path")" -f content="$(base64 -w0 "$path")" --silent

@@ -14,7 +14,7 @@
 <a class="skip" href="#catalog">Перейти к каталогу</a>
 <header class="wrap head">
   <a class="brand" href="#about" aria-label="Legion Academy, к началу"><img src="./assets/quinta-legione.png" width="46" height="46" alt=""><span>LEGION<span class="brand-sub">ACADEMY</span></span></a>
-  <nav aria-label="Основная навигация"><a href="#about">Об академии</a><a href="#catalog">Каталог курсов</a></nav>
+  <nav aria-label="Основная навигация"><a href="#about">Об академии</a><a href="#catalog">Каталог курсов</a><a href="#teachers">Преподаватели</a></nav>
   <span class="platform"><i></i> Обучение на Stepik</span>
 </header>
 <main class="wrap">
@@ -43,6 +43,14 @@
     <p id="count" class="sr" role="status"></p>
     <div id="grid"></div>
     <noscript>Чтобы увидеть карточки и фильтры, включите JavaScript или <a href="./data/courses.csv">скачайте каталог CSV</a>.</noscript>
+  </section>
+  <section id="teachers" aria-labelledby="teachers-title">
+    <p class="eyebrow"><span class="dash"></span>Наши профили на Stepik</p>
+    <div class="catalog-heading">
+      <h2 id="teachers-title">Преподаватели<span class="title-dot">.</span></h2>
+      <p class="teacher-date" id="teacher-date"></p>
+    </div>
+    <div id="teachers-grid"></div>
   </section>
   <details id="diagnostics" hidden><summary>Диагностика источников</summary><ul></ul></details>
 </main>

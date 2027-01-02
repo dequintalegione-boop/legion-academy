@@ -56,6 +56,7 @@ class Catalog(unittest.TestCase):
     def setUp(self):
         self.ctx = self.browser.new_context(viewport={"width":1440,"height":900})
         self.page = self.ctx.new_page()
+        self.page.route("https://cdn.stepik.net/**", lambda r: r.abort())
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.clock.install(time="2026-12-10T12:00:00Z")  # 2026-12-10 UTC
@@ -218,6 +219,27 @@ class Catalog(unittest.TestCase):
                 self.page.keyboard.press("Escape")
                 expect(button).to_be_focused()
 
+    def test_teachers(self):
+        snapshot = json.loads((ROOT / "data/teachers.json").read_text())
+        snapshot["updated"] = "2026-12-09T10:10:00+00:00"
+        snapshot["profiles"]["1057568903"]["followers"] = 0
+        self.page.route("**/teachers.json", lambda r: r.fulfill(json=snapshot))
+        self.open()
+        expect(self.page.locator(".teacher")).to_have_count(3)
+        expect(self.page.locator("#teacher-date")).to_contain_text("15:10")
+        expect(self.page.locator(".teacher .audience").last).to_have_text("0 подписчиков")
+        for i, key in enumerate(snapshot["profiles"]):
+            button = self.page.locator(".teacher-open").nth(i)
+            button.focus()
+            self.page.keyboard.press("Enter")
+            expect(self.page.locator("dialog a")).to_have_attribute("href", f"https://stepik.org/users/{key}/profile")
+            self.page.keyboard.press("Escape")
+            expect(button).to_be_focused()
+        self.page.route("**/teachers.json", lambda r: r.abort())
+        self.page.reload()
+        expect(self.page.locator(".teacher .audience").first).to_contain_text("недоступно")
+        expect(self.page.locator(".card")).to_have_count(17)
+
     def test_bad_snapshot(self):
         self.page.clock.set_system_time("2026-12-24T16:00:00Z")
         self.page.route("**/participants.json",lambda r:r.fulfill(json={"updated":"2026-12-24T13:00:00+00:00","counts":{**EXPECTED,"310823":-1}}))
@@ -226,7 +248,7 @@ class Catalog(unittest.TestCase):
         expect(self.page.locator(".card .audience").first).to_have_text("24 участника")
 
     def test_coupon_expiry_while_open_and_on_reload(self):
-        self.page.clock.set_system_time("2027-01-10T18:58:59Z")
+        self.page.clock.pause_at("2027-01-10T18:58:59Z")
         self.open()
         expect(self.page.locator("#offer")).to_be_visible()
         self.page.clock.fast_forward(1100)

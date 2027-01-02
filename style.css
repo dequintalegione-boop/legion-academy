@@ -1062,3 +1062,115 @@ body:has(dialog[open]) { overflow:hidden; }
   #course-action { padding:12px; }
   #course-panel .course-meta { flex-wrap:wrap; }
 }
+
+#teachers {
+  border-top:1px solid var(--line);
+  padding:clamp(36px,4vw,64px) 0;
+}
+#teachers .catalog-heading {
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:12px;
+}
+.teacher-date {
+  margin:0;
+  color:var(--muted);
+  font:12px/1.5 var(--mono);
+}
+#teachers-grid {
+  margin-top:26px;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:18px;
+}
+.teacher {
+  display:flex;
+  flex-direction:column;
+  padding:clamp(18px,2vw,30px);
+  position:relative;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:6px;
+  transition:border-color .25s,transform .25s;
+  overflow-wrap:anywhere;
+}
+.teacher:hover,.teacher:focus-within { border-color:var(--red); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .teacher:hover { transform:translateY(-3px); }
+}
+.teacher-heading {
+  display:flex;
+  gap:14px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.portrait {
+  position:relative;
+  width:76px;
+  height:76px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  background:#0b0c0b;
+  color:var(--red);
+  font:700 23px var(--mono);
+  border:1px solid #50463e;
+}
+.portrait img {
+  position:absolute;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  background:#0b0c0b;
+}
+.teacher h3 {
+  margin:22px 0 7px;
+  font-size:clamp(21px,1.8vw,29px);
+  letter-spacing:-.04em;
+}
+.teacher-open {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-height:44px;
+  margin-top:auto;
+  padding:14px 0 0;
+  background:none;
+  border:0;
+  border-top:1px solid var(--line);
+  font-weight:700;
+  font-size:14px;
+}
+.teacher-open span { color:var(--red); font:22px Arial,sans-serif; }
+.teacher-open::after { content:""; position:absolute; inset:0; }
+.teacher-tags {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding:0;
+  list-style:none;
+  margin:22px 0;
+}
+.teacher-tags li {
+  border:1px solid #595851;
+  border-radius:18px;
+  padding:6px 12px;
+  font-size:13px;
+}
+@media(max-width:900px) {
+  .platform { display:none; }
+  #teachers-grid { gap:12px; }
+  .teacher-heading .portrait { width:58px; height:58px; }
+}
+@media(max-width:760px) {
+  #teachers-grid { grid-template-columns:1fr; }
+  .teacher h3 { margin-top:14px; }
+}
+@media(max-width:520px) {
+  .head { gap:0; flex-wrap:wrap; padding-top:12px; }
+  .head nav { width:100%; justify-content:space-between; gap:5px; }
+  .head nav a { font-size:clamp(11px,3.2vw,13px); }
+  #teachers-title { font-size:clamp(30px,8.7vw,36px); }
+  #course-action a { font-size:14px; gap:12px; }
+}

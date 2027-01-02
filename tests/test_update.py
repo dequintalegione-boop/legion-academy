@@ -29,3 +29,30 @@ class Snapshot(unittest.TestCase):
             with self.assertRaises(OSError):
                 update(path, offline)
             self.assertEqual(last, (path / 'participants.json').read_bytes())
+
+
+class TeacherSnapshot(unittest.TestCase):
+    def test_only_public_fields_and_zero(self):
+        from scripts.update_teachers import public_profile
+        user = dict(id=1, full_name='Team .', followers_count=0, is_author=False,
+                    avatar='https://example.org/untrusted.png', details='Ignored')
+        self.assertEqual(public_profile(1, {'users':[user]}),
+                         dict(name='Team', followers=0, avatar=''))
+        for invalid in (None, False, -3, '0'):
+            with self.assertRaises(ValueError):
+                public_profile(1, {'users':[{**user, 'followers_count':invalid}]})
+
+    def test_failed_profile_keeps_both_files(self):
+        from scripts.update_teachers import PROFILE_IDS, update as refresh
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            for name in ('participants.json', 'teachers.json'):
+                shutil.copy(DATA / name, path)
+            def offline(key):
+                if key == PROFILE_IDS[-1]:
+                    raise OSError('offline')
+                return dict(name='Team', followers=15, avatar='')
+            with self.assertRaises(OSError):
+                refresh(path, offline)
+            for name in ('participants.json', 'teachers.json'):
+                self.assertEqual((path / name).read_bytes(), (DATA / name).read_bytes())
